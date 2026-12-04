@@ -1,0 +1,485 @@
+-- ระบบคีย์ (ต้องใส่คีย์ถูกก่อน สคริปต์จึงจะทำงานต่อ)
+local CorrectKey = "DRAGON56"
+
+-- วางลิงก์ raw ของภาพ dragon_key_bg.png ตรงนี้
+local BackgroundURL = "https://raw.githubusercontent.com/yuthupximelsrangchxng-coder/effective-train/refs/heads/main/dragon_key_bg.png"
+
+-- แจ้งเตือนของ Roblox ใช้แสดง error
+local function Notify(text)
+	pcall(function()
+		game:GetService("StarterGui"):SetCore("SendNotification", {
+			Title = "DRAGON HUB",
+			Text = text,
+			Duration = 15,
+		})
+	end)
+	warn("[DRAGON HUB] " .. text)
+end
+
+local function RequireKey()
+	local TweenService = game:GetService("TweenService")
+
+	local White = Color3.new(1, 1, 1)
+	local Gray = Color3.fromRGB(150, 140, 170)
+	local Purple = Color3.fromRGB(150, 40, 255)
+	local Dark = Color3.fromRGB(14, 6, 24)
+	local Red = Color3.fromRGB(255, 80, 100)
+	local Green = Color3.fromRGB(80, 255, 160)
+
+	local function Tween(object, time, props, style)
+		local tween = TweenService:Create(object, TweenInfo.new(time, style or Enum.EasingStyle.Quint, Enum.EasingDirection.Out), props)
+		tween:Play()
+		return tween
+	end
+
+	local function New(class, props, radius)
+		local object = Instance.new(class)
+		if object:IsA("GuiObject") then
+			object.BorderSizePixel = 0
+		end
+		for name, value in pairs(props) do
+			if name ~= "Parent" then
+				object[name] = value
+			end
+		end
+		if radius then
+			local corner = Instance.new("UICorner")
+			corner.CornerRadius = UDim.new(0, radius)
+			corner.Parent = object
+		end
+		object.Parent = props.Parent
+		return object
+	end
+
+	-- โหลดภาพพื้นหลัง
+	local function LoadBackground()
+		local getAsset = getcustomasset or getsynasset
+		if not (getAsset and writefile) then
+			return nil, "ตัวรันนี้โหลดภาพจากลิงก์ไม่ได้"
+		end
+		local ok, result = pcall(function()
+			local data = game:HttpGet(BackgroundURL)
+			assert(data:sub(2, 4) == "PNG", "ลิงก์ภาพไม่ถูกต้อง")
+			writefile("dragon_key_bg.png", data)
+			return getAsset("dragon_key_bg.png")
+		end)
+		if ok then
+			return result
+		end
+		return nil, tostring(result)
+	end
+
+	local background, problem = LoadBackground()
+	if not background then
+		Notify("โหลดภาพไม่ได้: " .. problem)
+	end
+
+	local Gui = New("ScreenGui", {
+		Name = "KeyGate",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		DisplayOrder = 999,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+	})
+
+	local parented = pcall(function()
+		local player = game:GetService("Players").LocalPlayer
+		Gui.Parent = player:WaitForChild("PlayerGui", 5)
+	end)
+	if not parented or not Gui.Parent then
+		Gui.Parent = (gethui and gethui()) or game:GetService("CoreGui")
+	end
+
+	local Dim = New("Frame", {
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Color3.fromRGB(5, 0, 12),
+		BackgroundTransparency = 1,
+		Active = true,
+		Parent = Gui,
+	})
+
+	local Card = New("ImageLabel", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.fromScale(1, 1),
+		BackgroundColor3 = Dark,
+		Image = background or "",
+		ClipsDescendants = true,
+		Parent = Gui,
+	})
+	New("UIAspectRatioConstraint", { AspectRatio = 1672 / 941, Parent = Card })
+	local Scale = New("UIScale", { Scale = 0.8, Parent = Card })
+
+	-- ตำแหน่งอ้างอิงจากพิกเซลของภาพต้นฉบับ (1672 x 941)
+	local function Area(x1, y1, x2, y2)
+		return UDim2.fromScale(x1 / 1672, y1 / 941), UDim2.fromScale((x2 - x1) / 1672, (y2 - y1) / 941)
+	end
+
+	local function Text(class, x1, y1, x2, y2, text, extra)
+		local position, size = Area(x1, y1, x2, y2)
+		local props = {
+			Position = position,
+			Size = size,
+			BackgroundTransparency = 1,
+			Text = text,
+			TextColor3 = White,
+			TextScaled = true,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 3,
+			Parent = Card,
+		}
+		for name, value in pairs(extra or {}) do
+			props[name] = value
+		end
+		return New(class, props)
+	end
+
+	if not background then
+		Text("TextLabel", 740, 150, 1380, 360, "DRAGON HUB")
+	end
+
+	local Status = Text("TextLabel", 820, 436, 1310, 478, "กรุณาใส่คีย์ไอ่สัส")
+	Text("TextLabel", 1370, 852, 1600, 886, "ผู้สร้างสคริปต์นี้")
+	Text("TextLabel", 1355, 886, 1615, 916, "คุณธีระพัฒน์")
+
+	local Box = Text("TextBox", 650, 540, 1350, 592, "", {
+		PlaceholderText = "ใส่คีย์ที่นี่...",
+		PlaceholderColor3 = Gray,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		Font = Enum.Font.GothamMedium,
+		ClearTextOnFocus = false,
+		ClipsDescendants = true,
+		BackgroundColor3 = Dark,
+		BackgroundTransparency = background and 1 or 0,
+	})
+
+	-- ปุ่มโปร่งใสวางทับปุ่มในภาพ มีแสงวาบเมื่อกด
+	local function Button(x1, y1, x2, y2, fallback)
+		local position, size = Area(x1, y1, x2, y2)
+		local button = New("TextButton", {
+			Position = position,
+			Size = size,
+			BackgroundColor3 = background and White or Purple,
+			BackgroundTransparency = background and 1 or 0,
+			AutoButtonColor = false,
+			Text = background and "" or fallback,
+			TextColor3 = White,
+			TextScaled = true,
+			Font = Enum.Font.GothamBold,
+			ZIndex = 4,
+			Parent = Card,
+		}, 8)
+		local function Light(value)
+			if background then
+				Tween(button, 0.2, { BackgroundTransparency = value })
+			end
+		end
+		button.MouseEnter:Connect(function() Light(0.92) end)
+		button.MouseLeave:Connect(function() Light(1) end)
+		button.MouseButton1Down:Connect(function() Light(0.75) end)
+		button.MouseButton1Up:Connect(function() Light(1) end)
+		return button
+	end
+
+	local Confirm = Button(560, 662, 1300, 756, "ยืนยันคีย์")
+	local Close = Button(660, 792, 1180, 878, "ปิด")
+	local CloseX = Button(1540, 36, 1638, 102, "X")
+
+	-- แสงเรืองกะพริบรอบปุ่มยืนยัน
+	local glowPosition, glowSize = Area(560, 662, 1300, 756)
+	local GlowFrame = New("Frame", {
+		Position = glowPosition,
+		Size = glowSize,
+		BackgroundTransparency = 1,
+		ZIndex = 2,
+		Parent = Card,
+	}, 8)
+	local Glow = New("UIStroke", { Color = Purple, Thickness = 3, Transparency = 0.9, Parent = GlowFrame })
+	TweenService:Create(Glow, TweenInfo.new(1.2, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true), { Transparency = 0.25 }):Play()
+
+	-- ละอองไฟสีม่วงลอยขึ้น
+	local random = Random.new()
+	for i = 1, 22 do
+		local x = random:NextNumber(0, 1)
+		local size = random:NextInteger(2, 5)
+		local dot = New("Frame", {
+			Position = UDim2.fromScale(x, 1.03),
+			Size = UDim2.fromOffset(size, size),
+			BackgroundColor3 = Color3.fromRGB(200, 130, 255),
+			BackgroundTransparency = 0.2,
+			ZIndex = 2,
+			Parent = Card,
+		}, 5)
+		TweenService:Create(dot, TweenInfo.new(random:NextNumber(3, 7), Enum.EasingStyle.Linear, Enum.EasingDirection.Out, -1, false, random:NextNumber(0, 4)), {
+			Position = UDim2.fromScale(x + random:NextNumber(-0.1, 0.1), random:NextNumber(0.1, 0.5)),
+			BackgroundTransparency = 1,
+		}):Play()
+	end
+
+	local trackPosition, trackSize = Area(560, 916, 1300, 928)
+	local Track = New("Frame", {
+		Position = trackPosition,
+		Size = trackSize,
+		BackgroundColor3 = Dark,
+		Visible = false,
+		ZIndex = 5,
+		Parent = Card,
+	}, 4)
+	local Fill = New("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Color3.fromRGB(190, 100, 255),
+		ZIndex = 6,
+		Parent = Track,
+	}, 4)
+
+	local Done = Instance.new("BindableEvent")
+	local busy = false
+
+	local function SetStatus(text, color)
+		Tween(Status, 0.12, { TextTransparency = 1 }).Completed:Wait()
+		Status.Text = text
+		Status.TextColor3 = color
+		Tween(Status, 0.25, { TextTransparency = 0 })
+	end
+
+	local function Submit()
+		if busy then return end
+		busy = true
+
+		local input = Box.Text:gsub("%s+", "")
+		if input == CorrectKey then
+			Box.TextEditable = false
+			SetStatus("ถูกต้องไอ่ควย", Green)
+			Track.Visible = true
+			Tween(Fill, 1.2, { Size = UDim2.fromScale(1, 1) }, Enum.EasingStyle.Sine).Completed:Wait()
+			Done:Fire(true)
+		else
+			SetStatus(input == "" and "ยังไม่ได้ใส่คีย์" or "คีย์ผิดไอ่เหี้ย", Red)
+			for _, offset in ipairs({ -14, 12, -9, 6, -3, 0 }) do
+				Tween(Card, 0.05, { Position = UDim2.new(0.5, offset, 0.5, 0) }, Enum.EasingStyle.Sine).Completed:Wait()
+			end
+			busy = false
+		end
+	end
+
+	local function Cancel()
+		if busy then return end
+		busy = true
+		Done:Fire(false)
+	end
+
+	Box.FocusLost:Connect(function(enterPressed)
+		if enterPressed then
+			Submit()
+		end
+	end)
+	Confirm.Activated:Connect(Submit)
+	Close.Activated:Connect(Cancel)
+	CloseX.Activated:Connect(Cancel)
+
+	Tween(Dim, 0.4, { BackgroundTransparency = 0.15 })
+	Tween(Scale, 0.55, { Scale = 1 }, Enum.EasingStyle.Back)
+
+	local passed = Done.Event:Wait()
+
+	Tween(Dim, 0.35, { BackgroundTransparency = 1 })
+	Tween(Scale, 0.3, { Scale = 0 }).Completed:Wait()
+
+	Done:Destroy()
+	Gui:Destroy()
+	return passed
+end
+
+local ok, result = pcall(RequireKey)
+if not ok then
+	Notify("หน้าคีย์ error: " .. tostring(result))
+	return
+end
+if not result then
+	return
+end
+
+-- ============================================================
+-- หน้า UI หลัก (Obsidian) + ภาพพื้นหลังโทนขาวดำ
+-- ============================================================
+
+-- วางลิงก์ raw ของภาพพื้นหลังหน้าหลัก (อัปขึ้น GitHub แบบเดียวกับภาพหน้าคีย์)
+local MainBackgroundURL = "https://raw.githubusercontent.com/yuthupximelsrangchxng-coder/effective-train/refs/heads/main/dragon_main_bg.png"
+
+-- ความทึบของแผงต่าง ๆ (0 = ทึบ, 1 = ใส) ยิ่งมากยิ่งเห็นภาพชัด
+local PanelTransparency = 0.55   -- แผงใหญ่ (พื้นที่แท็บ, แถบซ้าย)
+local ItemTransparency = 0.25    -- ปุ่ม / ช่องค้นหา / ทอกเกิล
+local DarkOverlay = 0.45         -- ชั้นมืดทับภาพ ช่วยให้ตัวหนังสืออ่านง่าย
+
+local function LoadImage(url, fileName)
+	local getAsset = getcustomasset or getsynasset
+	if not (getAsset and writefile) then
+		return nil, "ตัวรันนี้โหลดภาพจากลิงก์ไม่ได้"
+	end
+	local ok, result = pcall(function()
+		local data = game:HttpGet(url)
+		assert(data:sub(2, 4) == "PNG", "ลิงก์ภาพไม่ถูกต้อง (ต้องเป็นไฟล์ .png แบบ raw)")
+		writefile(fileName, data)
+		return getAsset(fileName)
+	end)
+	if ok then
+		return result
+	end
+	return nil, tostring(result)
+end
+
+local repo = "https://raw.githubusercontent.com/deividcomsono/Obsidian/main/"
+local Library = loadstring(game:HttpGet(repo .. "Library.lua"))()
+
+local Options = Library.Options
+local Toggles = Library.Toggles
+
+-- ธีมขาวดำแบบในรูป
+pcall(function()
+	Library.Scheme.BackgroundColor = Color3.fromRGB(8, 8, 8)
+	Library.Scheme.MainColor = Color3.fromRGB(18, 18, 18)
+	Library.Scheme.AccentColor = Color3.fromRGB(235, 235, 235)
+	Library.Scheme.OutlineColor = Color3.fromRGB(55, 55, 55)
+	Library.Scheme.FontColor = Color3.fromRGB(255, 255, 255)
+end)
+
+local MainBackground, bgProblem = LoadImage(MainBackgroundURL, "dragon_main_bg.png")
+if not MainBackground then
+	Notify("โหลดภาพหน้าหลักไม่ได้: " .. tostring(bgProblem))
+end
+
+local Window = Library:CreateWindow({
+	Title = "mspaint",
+	Footer = "version: example",
+	Icon = 95816097006870,
+	NotifySide = "Right",
+	ShowCustomCursor = true,
+	Size = UDim2.fromOffset(800, 330), -- ทรงกว้างให้พอดีกับภาพพื้นหลัง (ภาพ 1754 x 702)
+	BackgroundImage = MainBackground, -- Obsidian บางเวอร์ชันรองรับเอง ถ้าไม่รองรับจะใช้วิธีด้านล่างแทน
+})
+
+pcall(function()
+	Library:UpdateColorsUsingRegistry()
+end)
+
+local Tabs = {
+	Main = Window:AddTab("ผู้เล่น", "user"),
+	Aura = Window:AddTab("ออร่าผู้เล่น", "sparkles"),
+}
+
+-- ------------------------------------------------------------
+-- ใส่ภาพพื้นหลังเข้าไปในหน้าต่างหลัก + ทำแผงให้โปร่งแสง
+-- ------------------------------------------------------------
+local function FindMainFrame()
+	local gui = Library.ScreenGui
+	if not gui then
+		return nil
+	end
+	local best, bestArea = nil, 0
+	for _, child in ipairs(gui:GetChildren()) do
+		if child:IsA("GuiObject") and child.Visible then
+			local size = child.AbsoluteSize
+			local area = size.X * size.Y
+			if area > bestArea then
+				best, bestArea = child, area
+			end
+		end
+	end
+	return best
+end
+
+local function ApplyBackground()
+	if not MainBackground then
+		return
+	end
+
+	local Main
+	for _ = 1, 50 do
+		Main = FindMainFrame()
+		if Main and Main.AbsoluteSize.X > 100 then
+			break
+		end
+		task.wait(0.1)
+	end
+	if not Main then
+		Notify("หาหน้าต่างหลักไม่เจอ ใส่ภาพพื้นหลังไม่ได้")
+		return
+	end
+	if Main:FindFirstChild("DragonBackground") then
+		return
+	end
+
+	local corner = Main:FindFirstChildOfClass("UICorner")
+
+	local bg = Instance.new("ImageLabel")
+	bg.Name = "DragonBackground"
+	bg.Size = UDim2.fromScale(1, 1)
+	bg.BackgroundTransparency = 1
+	bg.BorderSizePixel = 0
+	bg.Image = MainBackground
+	bg.ScaleType = Enum.ScaleType.Crop
+	bg.ZIndex = 0
+	bg.Parent = Main
+	if corner then
+		corner:Clone().Parent = bg
+	end
+
+	local shade = Instance.new("Frame")
+	shade.Name = "DragonShade"
+	shade.Size = UDim2.fromScale(1, 1)
+	shade.BackgroundColor3 = Color3.new(0, 0, 0)
+	shade.BackgroundTransparency = DarkOverlay
+	shade.BorderSizePixel = 0
+	shade.ZIndex = 0
+	shade.Parent = bg
+	if corner then
+		corner:Clone().Parent = shade
+	end
+
+	-- ไล่มืดจากซ้ายไปขวา ให้แถบเมนูซ้ายอ่านง่าย ส่วนขวาเห็นภาพชัด
+	local gradient = Instance.new("UIGradient")
+	gradient.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0),
+		NumberSequenceKeypoint.new(0.4, 0.3),
+		NumberSequenceKeypoint.new(1, 0.8),
+	})
+	gradient.Parent = shade
+
+	Main.BackgroundTransparency = 1
+
+	local mainArea = Main.AbsoluteSize.X * Main.AbsoluteSize.Y
+
+	local function SeeThrough(object)
+		if object == bg or object:IsDescendantOf(bg) then
+			return
+		end
+		if not (object:IsA("Frame") or object:IsA("ScrollingFrame") or object:IsA("TextButton")
+			or object:IsA("ImageButton") or object:IsA("TextBox") or object:IsA("ImageLabel")) then
+			return
+		end
+		if object.BackgroundTransparency >= 0.99 then
+			return
+		end
+		local size = object.AbsoluteSize
+		local big = size.X * size.Y > mainArea * 0.2
+		local target = big and PanelTransparency or ItemTransparency
+		if object.BackgroundTransparency < target then
+			object.BackgroundTransparency = target
+		end
+	end
+
+	for _, object in ipairs(Main:GetDescendants()) do
+		SeeThrough(object)
+	end
+	-- ของที่เพิ่มทีหลัง (ปุ่ม/ทอกเกิลใหม่) ก็โปร่งแสงด้วย
+	Main.DescendantAdded:Connect(function(object)
+		task.defer(SeeThrough, object)
+	end)
+end
+
+task.spawn(function()
+	local ok, err = pcall(ApplyBackground)
+	if not ok then
+		Notify("ใส่ภาพพื้นหลัง error: " .. tostring(err))
+	end
+end)
