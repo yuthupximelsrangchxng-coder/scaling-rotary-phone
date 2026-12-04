@@ -52,10 +52,9 @@ local function RequireKey()
 	end
 
 	-- โหลดภาพพื้นหลัง
-	local function LoadBackground()
+	local function LoadBackground(https://raw.githubusercontent.com/yuthupximelsrangchxng-coder/fantastic-waffle/refs/heads/main/dragon_main_bg.png)
 		local getAsset = getcustomasset or getsynasset
-		if not (getAsset and writefile) then
-			return nil, "ตัวรันนี้โหลดภาพจากลิงก์ไม่ได้"
+		if not (getAsset and writefile) localBackground		return nil, "ตัวรันนี้โหลดภาพจากลิงก์ไม่ได้"
 		end
 		local ok, result = pcall(function()
 			local data = game:HttpGet(BackgroundURL)
